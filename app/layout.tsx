@@ -4,12 +4,9 @@ import "./globals.css";
 import { cn } from "@/lib/utils";
 import { NavBar } from "@/components/NavBar";
 
-const oxaniumHeading = Oxanium({
-  subsets: ["latin"],
-  variable: "--font-heading",
-});
+const oxaniumHeading = Oxanium({subsets:['latin'],variable:'--font-heading'});
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
+const inter = Inter({subsets:['latin'],variable:'--font-sans'});
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
