@@ -24,7 +24,7 @@ const NAV_LINKS = [
 const PHONE = "0763690548";
 const PHONE_DISPLAY = "076 369 0548";
 const EMAIL = "Izzymbookings@gmail.com";
-const ADDRESS = "Shop 14, Katlehong Mall, Katlehong, 1431, Gauteng";
+const ADDRESS = "Mabizela St, Katlehong, 1431";
 const MAP_URL = `https://maps.google.com/?q=${encodeURIComponent(ADDRESS)}`;
 
 const FOCUS =

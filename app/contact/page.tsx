@@ -8,7 +8,6 @@ import {
   ArrowRight,
   CheckCircle2,
   Laptop,
-  Loader2,
   Mail,
   MapPin,
   Phone,
@@ -26,7 +25,7 @@ const DEVICES = [
   { icon: Laptop, label: "Laptop" },
 ];
 
-const ADDRESS = "Shop 14, Katlehong Mall, Katlehong, 1431, Gauteng";
+const ADDRESS = "Mabizela St, Katlehong, 1431";
 const CONTACTS = [
   { icon: Phone, label: "076 369 0548", href: "tel:0763690548" },
   {
@@ -52,6 +51,19 @@ const EMPTY_FORM = {
   time: "",
 };
 
+const WHATSAPP = "27763690548";
+
+const buildMessage = (f: typeof EMPTY_FORM) =>
+  `New repair request from Izzy IFix Tech website:
+
+Name: ${f.name}
+Email: ${f.email}
+Phone: ${f.phone}
+Device: ${f.device}, ${f.model}
+Issue: ${f.issue}
+Urgency: ${f.urgency}
+Preferred time: ${f.time.replace("T", " at ") || "Not given"}`;
+
 const FOCUS =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 const INPUT = cn(
@@ -68,9 +80,7 @@ const CHOICE =
 export default function ContactPage() {
   const [step, setStep] = useState(0);
   const [form, setForm] = useState(EMPTY_FORM);
-  const [status, setStatus] = useState<"idle" | "sending" | "error" | "sent">(
-    "idle",
-  );
+  const [status, setStatus] = useState<"idle" | "sent">("idle");
   const headingRef = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
 
@@ -80,6 +90,11 @@ export default function ContactPage() {
     moved.current = true;
     setStatus("idle");
     setStep(target);
+  };
+
+  const openWhatsApp = () => {
+    const text = encodeURIComponent(buildMessage(form));
+    window.open(`https://wa.me/${WHATSAPP}?text=${text}`, "_blank");
   };
 
   // Move focus to the new step's heading, but not on first page load.
@@ -92,22 +107,11 @@ export default function ContactPage() {
     e.preventDefault();
     if (step === 2 && !form.issue.trim()) return;
     if (step < STEPS.length - 1) return goTo(step + 1);
-    if (status === "sending") return;
 
-    setStatus("sending");
-    try {
-      const res = await fetch("/api/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
-      });
-      if (!res.ok) throw new Error(`Request failed: ${res.status}`);
-      setForm(EMPTY_FORM);
-      setStep(0);
-      setStatus("sent");
-    } catch {
-      setStatus("error");
-    }
+    setStatus("sent");
+    openWhatsApp();
+    setForm(EMPTY_FORM);
+    setStep(0);
   };
 
   const review = [
@@ -358,13 +362,6 @@ export default function ContactPage() {
                   )}
                 </div>
 
-                {status === "error" && (
-                  <p role="alert" className="mt-4 text-sm text-destructive">
-                    Your request didn&apos;t send. Try again, or call 076 369
-                    0548.
-                  </p>
-                )}
-
                 <div className="mt-8 flex items-center justify-between gap-3">
                   <button
                     type="button"
@@ -379,19 +376,11 @@ export default function ContactPage() {
                   </button>
                   <button
                     type="submit"
-                    disabled={status === "sending"}
                     // Stops a double-click on "Next" from also sending the request.
                     onClick={(e) => e.detail > 1 && e.preventDefault()}
                     className={PRIMARY}
                   >
-                    {status === "sending" && (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    )}
-                    {step < STEPS.length - 1
-                      ? "Next"
-                      : status === "sending"
-                        ? "Sending"
-                        : "Send request"}
+                    {step < STEPS.length - 1 ? "Next" : "Send request"}
                     {step < STEPS.length - 1 && (
                       <ArrowRight className="h-4 w-4" />
                     )}
