@@ -25,6 +25,40 @@ export default function ProjectsPage() {
         </MaxWidthWrapper>
       </section>
 
+      {/* Video showcase */}
+      <section className="relative py-24 border-t border-slate-200">
+        <div className="absolute inset-0 -z-10">
+          <Image
+            src="/hero-2.png"
+            alt="Video showcase"
+            fill
+            priority
+            className="object-cover opacity-10"
+          />
+        </div>
+        <MaxWidthWrapper classname="relative flex flex-col items-center gap-8 text-center">
+          <h2 className="text-4xl font-bold tracking-tight md:text-5xl">
+            See our work in action
+          </h2>
+          <p className="max-w-2xl text-lg text-slate-600">
+            Watch how we bring devices back to life.
+          </p>
+          <div className="mt-8 relative rounded-2xl overflow-hidden border border-slate-200 shadow-xl w-full max-w-4xl">
+            <video
+              src="/video.mp4"
+              width={640}
+              height={360}
+              className="w-full h-auto"
+              autoPlay
+              loop
+              muted
+              playsInline
+              poster="/hero-2.png"
+            />
+          </div>
+        </MaxWidthWrapper>
+      </section>
+
       <section className="relative py-24">
         <MaxWidthWrapper classname="flex flex-col gap-12">
           <div className="flex flex-col items-center gap-3 text-center">

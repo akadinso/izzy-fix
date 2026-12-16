@@ -36,7 +36,7 @@ export default function RepairPage() {
           </p>
           <Link
             href="/contact"
-            className="inline-flex items-center gap-2 rounded-xl bg-primary px-6 py-3 font-semibold text-slate-900 shadow-[0_0_30px_rgba(34,211,238,0.4)] transition hover:bg-primary"
+            className="inline-flex items-center gap-2 rounded-xl bg-primary px-6 py-3 font-semibold text-primary-foreground shadow-[0_0_20px_rgba(34,211,238,0.35)] transition-all hover:bg-primary/90 hover:shadow-[0_0_30px_rgba(34,211,238,0.5)] hover:-translate-y-0.5"
           >
             Get a Quote
           </Link>

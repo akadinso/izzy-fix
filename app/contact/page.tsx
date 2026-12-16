@@ -72,7 +72,7 @@ export default function ContactPage() {
             </p>
             <button
               onClick={() => { setSubmitted(false); setStep(0); }}
-              className="inline-flex items-center gap-2 rounded-xl bg-primary px-6 py-3 font-semibold text-slate-900 shadow-[0_0_30px_rgba(34,211,238,0.4)] transition hover:bg-primary"
+              className="inline-flex items-center gap-2 rounded-xl bg-primary px-6 py-3 font-semibold text-primary-foreground shadow-[0_0_20px_rgba(34,211,238,0.35)] transition-all hover:bg-primary/90 hover:shadow-[0_0_30px_rgba(34,211,238,0.5)] hover:-translate-y-0.5"
             >
               New Request
             </button>
@@ -113,6 +113,9 @@ export default function ContactPage() {
             Tell us about your device and we&apos;ll get you a quote in minutes.
           </p>
           <p className="mt-1 text-sm text-slate-500">Or reach us: 0763690548 · Izzymbookings@gmail.com</p>
+          <p className="mt-1 text-sm text-slate-500">
+            Shop 14, Katlehong Mall, Katlehong, 1431, Gauteng
+          </p>
         </MaxWidthWrapper>
       </section>
 
@@ -128,7 +131,7 @@ export default function ContactPage() {
                 <div key={s} className="flex flex-1 items-center gap-2">
                   <div
                     className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold transition ${
-                      i <= step ? "bg-primary text-slate-900" : "bg-white/10 text-slate-600"
+                      i <= step                     ? "bg-primary text-primary-foreground" : "bg-white/10 text-slate-600"
                     }`}
                   >
                     {i + 1}
@@ -192,7 +195,15 @@ export default function ContactPage() {
                     </button>
                   ))}
                 </div>
-                <DateField label="Preferred time" value={form.time} onChange={(v) => update("time", v)} placeholder="Tomorrow 2pm" />
+                <div>
+                  <label className="block text-sm font-medium text-slate-700">Preferred appointment time</label>
+                  <input
+                    type="datetime-local"
+                    value={form.time}
+                    onChange={(e) => update("time", e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 outline-none focus:border-primary"
+                  />
+                </div>
               </div>
             )}
             {step === 3 && (
@@ -221,14 +232,14 @@ export default function ContactPage() {
                   type="button"
                   onClick={next}
                   disabled={!canNext()}
-                  className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-slate-900 disabled:opacity-40"
+                  className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-[0_0_20px_rgba(34,211,238,0.35)] transition-all hover:bg-primary/90 hover:shadow-[0_0_30px_rgba(34,211,238,0.5)] hover:-translate-y-0.5 disabled:opacity-40"
                 >
                   Next <ArrowRight className="h-4 w-4" />
                 </button>
               ) : (
                 <StatefulButton
                   type="submit"
-                  className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary/90 min-w-[140px]"
+                  className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-[0_0_20px_rgba(34,211,238,0.35)] hover:bg-primary/90 hover:shadow-[0_0_30px_rgba(34,211,238,0.5)] min-w-[140px]"
                   onClick={submit}
                 >
                   Submit

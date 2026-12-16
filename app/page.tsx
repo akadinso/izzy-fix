@@ -1,4 +1,5 @@
 import MaxWidthWrapper from "@/components/MaxWidthWrapper";
+import { cn } from "@/lib/utils";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -12,6 +13,7 @@ import {
   Droplets,
   Cpu,
   Star,
+  MapPin,
 } from "lucide-react";
 import FeaturesSection from "@/components/FeaturesSection";
 
@@ -76,19 +78,46 @@ const steps = [
 
 const reviews = [
   {
-    name: "Maya R.",
-    text: "Phone back in 40 minutes, looks brand new. Incredible service.",
+    name: "Thandiwe M.",
+    location: "Durban, KZN",
+    text: "Siyabonga! My iPhone screen was cracked and they fixed it in 40 minutes. It looks brand new. Ngiyabonga kakhulu!",
     rating: 5,
+    lang: "zu",
   },
   {
-    name: "Daniel K.",
-    text: "Saved my water-damaged iPhone. Honest pricing, no upsell.",
+    name: "Sipho D.",
+    location: "Katlehong, GP",
+    text: "Amazing service. Saved my water-damaged Samsung — honest pricing, no upsell. I'd recommend them to anyone.",
     rating: 5,
+    lang: "en",
   },
   {
-    name: "Priya S.",
-    text: "Micro-soldering fixed what Apple said was unrepairable.",
+    name: "Nomsa K.",
+    location: "Cape Town, WC",
+    text: "Yebo, these folks are the real deal. My MacBook battery was dead, now it lasts all day. Fast and professional.",
     rating: 5,
+    lang: "zu",
+  },
+  {
+    name: "Bongani L.",
+    location: "Pretoria, GP",
+    text: "Brought my iPad that Apple said was unrepairable. Micro-soldering fixed it. Truly incredible work.",
+    rating: 5,
+    lang: "en",
+  },
+  {
+    name: "Zanele N.",
+    location: "Durban, KZN",
+    text: "Quick turnaround and genuine parts. My phone is back to life — ngiyabonga Izzy IFix Tech!",
+    rating: 5,
+    lang: "zu",
+  },
+  {
+    name: "Lerato P.",
+    location: "Bloemfontein, FS",
+    text: "Great experience from quote to handover. 12-month warranty gives me peace of mind. Highly recommend.",
+    rating: 5,
+    lang: "en",
   },
 ];
 
@@ -184,6 +213,48 @@ export default function Home() {
         </MaxWidthWrapper>
       </section>
 
+      {/* Phone gallery */}
+      <section className="relative py-24 bg-slate-50">
+        <MaxWidthWrapper classname="flex flex-col gap-12">
+          <div className="flex flex-col items-center gap-3 text-center">
+            <h2 className="text-4xl font-bold tracking-tight md:text-5xl">
+              Devices we repair
+            </h2>
+            <p className="max-w-xl text-slate-600">
+              Phones, tablets, laptops and more — restored to life.
+            </p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              { src: "/phones/iphone.png", alt: "iPhone", label: "iPhone" },
+              { src: "/phones/samsung.png", alt: "Samsung", label: "Samsung" },
+              { src: "/phones/ipad.png", alt: "iPad", label: "iPad" },
+              { src: "/phones/macbook.png", alt: "MacBook", label: "MacBook" },
+            ].map((p) => (
+              <div
+                key={p.label}
+                className="relative group overflow-hidden rounded-2xl border border-slate-200 bg-white aspect-square"
+              >
+                <Image
+                  src={p.src}
+                  alt={p.alt}
+                  fill
+                  className="object-contain object-center grayscale group-hover:grayscale-0 transition duration-500"
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                />
+                <div className="absolute inset-0 bg-black/10 group-hover:bg-transparent transition duration-300" />
+                <span className="absolute bottom-3 left-3 z-10 text-sm font-medium text-slate-900 opacity-0 group-hover:opacity-100 transition duration-300">
+                  {p.label}
+                </span>
+              </div>
+            ))}
+          </div>
+          <p className="text-xs text-slate-400 text-center uppercase tracking-wider mt-4">
+            Add phone images to public/phones/ (transparent PNGs)
+          </p>
+        </MaxWidthWrapper>
+      </section>
+
       <FeaturesSection />
 
       {/* Process */}
@@ -215,32 +286,64 @@ export default function Home() {
       </section>
 
       {/* Reviews */}
-      <section className="relative py-24">
+      <section className="relative py-24 overflow-hidden">
+        <div className="absolute inset-0 -z-10">
+          <Image
+            src="/hero-2.png"
+            alt="Reviews background"
+            fill
+            priority
+            className="object-cover opacity-10"
+          />
+        </div>
         <MaxWidthWrapper classname="flex flex-col gap-12">
           <div className="flex flex-col items-center gap-3 text-center">
             <h2 className="text-4xl font-bold tracking-tight md:text-5xl">
               Trusted by thousands
             </h2>
+            <p className="max-w-xl text-slate-600">
+              Real people, real repairs — from Katlehong to across Gauteng.
+            </p>
           </div>
           <div className="grid gap-6 md:grid-cols-3">
-            {reviews.map((r) => (
+            {reviews.map((r, i) => (
               <div
                 key={r.name}
-                className="rounded-2xl border border-slate-200 bg-slate-50 p-6"
+                className={cn(
+                  "relative overflow-hidden rounded-3xl border border-slate-200 bg-white p-8 shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl hover:border-primary/50",
+                  "animate-in fade-in slide-in-from-bottom-4",
+                  i === 0 && "delay-70",
+                  i === 1 && "delay-140",
+                  i === 2 && "delay-210",
+                  i === 3 && "delay-280",
+                  i === 4 && "delay-350",
+                  i === 5 && "delay-420",
+                )}
               >
-                <div className="flex gap-1 text-primary">
+                <div className="absolute -top-3 -right-3 text-slate-100 text-6xl font-serif font-bold select-none">
+                  “
+                </div>
+                <div className="relative z-10 flex gap-1 mb-5 text-primary">
                   {Array.from({ length: r.rating }).map((_, i) => (
-                    <Star key={i} className="h-4 w-4 fill-current" />
+                    <Star key={i} className="h-5 w-5 fill-current" />
                   ))}
                 </div>
-                <p className="mt-4 text-slate-200">“{r.text}”</p>
-                <div className="mt-4 flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/20 text-primary">
-                    <ShieldCheck className="h-4 w-4" />
+                <p className="text-slate-600 text-sm leading-relaxed mb-6 relative z-10">
+                  {r.text}
+                </p>
+                <div className="relative z-10 flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
+                    <ShieldCheck className="h-5 w-5" />
                   </div>
-                  <span className="text-sm font-medium text-slate-700">
-                    {r.name}
-                  </span>
+                  <div>
+                    <span className="text-sm font-medium text-slate-900">
+                      {r.name}
+                    </span>
+                    <div className="flex items-center gap-1 mt-0.5">
+                      <MapPin className="h-3 w-3 text-slate-400" />
+                      <span className="text-xs text-slate-500">{r.location}</span>
+                    </div>
+                  </div>
                 </div>
               </div>
             ))}
