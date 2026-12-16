@@ -1,289 +1,459 @@
 "use client";
 
-import { useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Smartphone, Tablet, Laptop, CheckCircle2, ArrowRight, ArrowLeft } from "lucide-react";
-import MaxWidthWrapper from "@/components/MaxWidthWrapper";
 import Image from "next/image";
-import { Button as StatefulButton } from "@/components/ui/stateful-button";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  Laptop,
+  Loader2,
+  Mail,
+  MapPin,
+  Phone,
+  Smartphone,
+  Tablet,
+} from "lucide-react";
+import MaxWidthWrapper from "@/components/MaxWidthWrapper";
+import { cn } from "@/lib/utils";
 
-const steps = ["Contact", "Device", "Issue", "Review"];
-
-const devices = [
+const STEPS = ["Contact", "Device", "Issue", "Review"];
+const URGENCIES = ["Standard", "Express", "Emergency"];
+const DEVICES = [
   { icon: Smartphone, label: "Phone" },
   { icon: Tablet, label: "Tablet" },
   { icon: Laptop, label: "Laptop" },
 ];
 
+const ADDRESS = "Shop 14, Katlehong Mall, Katlehong, 1431, Gauteng";
+const CONTACTS = [
+  { icon: Phone, label: "076 369 0548", href: "tel:0763690548" },
+  {
+    icon: Mail,
+    label: "Izzymbookings@gmail.com",
+    href: "mailto:Izzymbookings@gmail.com",
+  },
+  {
+    icon: MapPin,
+    label: ADDRESS,
+    href: `https://maps.google.com/?q=${encodeURIComponent(ADDRESS)}`,
+  },
+];
+
+const EMPTY_FORM = {
+  name: "",
+  email: "",
+  phone: "",
+  device: "Phone",
+  model: "",
+  issue: "",
+  urgency: "Standard",
+  time: "",
+};
+
+const FOCUS =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+const INPUT = cn(
+  "mt-1.5 w-full rounded-xl border border-border bg-background px-4 py-3 text-base text-foreground placeholder:text-muted-foreground",
+  FOCUS,
+);
+const PRIMARY = cn(
+  "inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60",
+  FOCUS,
+);
+const CHOICE =
+  "flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-border p-3 text-sm font-medium transition-colors hover:border-primary/60 has-[:checked]:border-primary has-[:checked]:bg-primary/10 has-[:checked]:text-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary";
+
 export default function ContactPage() {
   const [step, setStep] = useState(0);
-  const [form, setForm] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    device: "Phone",
-    model: "",
-    issue: "",
-    urgency: "Standard",
-    time: "",
-  });
-  const [submitted, setSubmitted] = useState(false);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [status, setStatus] = useState<"idle" | "sending" | "error" | "sent">(
+    "idle",
+  );
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const moved = useRef(false);
 
-  const update = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
-
-  const canNext = () => {
-    if (step === 0) return form.name && form.email && form.phone;
-    if (step === 1) return form.device && form.model;
-    if (step === 2) return form.issue;
-    return true;
+  const update = (key: keyof typeof EMPTY_FORM, value: string) =>
+    setForm((f) => ({ ...f, [key]: value }));
+  const goTo = (target: number) => {
+    moved.current = true;
+    setStatus("idle");
+    setStep(target);
   };
-  const next = () => { if (canNext()) setStep((s) => Math.min(s + 1, steps.length - 1)); };
-  const prev = () => setStep((s) => Math.max(s - 1, 0));
-  const submit = async (e: React.FormEvent) => {
+
+  // Move focus to the new step's heading, but not on first page load.
+  useEffect(() => {
+    if (moved.current) headingRef.current?.focus();
+  }, [step, status === "sent"]);
+
+  // One submit path for the button and the Enter key.
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const res = await fetch("/api/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
-    if (res.ok) {
-      setSubmitted(true);
-      setForm({ name: "", email: "", phone: "", device: "Phone", model: "", issue: "", urgency: "Standard", time: "" });
+    if (step === 2 && !form.issue.trim()) return;
+    if (step < STEPS.length - 1) return goTo(step + 1);
+    if (status === "sending") return;
+
+    setStatus("sending");
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+      setForm(EMPTY_FORM);
       setStep(0);
+      setStatus("sent");
+    } catch {
+      setStatus("error");
     }
   };
 
-  if (submitted) {
-    return (
-      <main className="flex w-full flex-1 flex-col bg-white text-slate-900">
-        <section className="relative overflow-hidden py-28">
-          <div className="absolute inset-0 -z-10">
-            <Image
-              src="/hero-2.png"
-              alt="Request received"
-              fill
-              priority
-              className="object-cover opacity-10"
-            />
-          </div>
-          <MaxWidthWrapper classname="relative flex flex-col items-center gap-8 text-center">
-            <CheckCircle2 className="h-16 w-16 text-primary" />
-            <h1 className="max-w-4xl text-5xl font-bold leading-tight tracking-tight md:text-7xl">
-              Request <span className="bg-gradient-to-r from-primary via-sky-400 to-primary bg-clip-text text-transparent">Received</span>
-            </h1>
-            <p className="max-w-2xl text-lg text-slate-600">
-              Thanks! We&apos;ll contact you within 15 minutes with a quote.
-            </p>
-            <button
-              onClick={() => { setSubmitted(false); setStep(0); }}
-              className="inline-flex items-center gap-2 rounded-xl bg-primary px-6 py-3 font-semibold text-primary-foreground shadow-[0_0_20px_rgba(34,211,238,0.35)] transition-all hover:bg-primary/90 hover:shadow-[0_0_30px_rgba(34,211,238,0.5)] hover:-translate-y-0.5"
-            >
-              New Request
-            </button>
-          </MaxWidthWrapper>
-        </section>
-
-        <footer className="border-t border-slate-200 py-10">
-          <MaxWidthWrapper classname="flex flex-col items-center justify-between gap-4 text-sm text-slate-500 md:flex-row">
-            <span>© 2026 Izzy IFix Tech. All rights reserved.</span>
-            <div className="flex gap-6">
-              <Link href="/repair" className="hover:text-slate-700">Repair</Link>
-              <Link href="/projects" className="hover:text-slate-700">Projects</Link>
-              <Link href="/" className="hover:text-slate-700">Home</Link>
-            </div>
-          </MaxWidthWrapper>
-        </footer>
-      </main>
-    );
-  }
+  const review = [
+    { label: "Name", value: form.name, step: 0 },
+    { label: "Email", value: form.email, step: 0 },
+    { label: "Phone", value: form.phone, step: 0 },
+    { label: "Device", value: `${form.device}, ${form.model}`, step: 1 },
+    { label: "Issue", value: form.issue, step: 2 },
+    { label: "Urgency", value: form.urgency, step: 2 },
+    { label: "Preferred time", value: form.time.replace("T", " at "), step: 2 },
+  ];
 
   return (
-    <main className="flex w-full flex-1 flex-col bg-white text-slate-900">
-      <section className="relative overflow-hidden py-28">
-        <div className="absolute inset-0 -z-10">
-          <Image
-            src="/hero-2.png"
-            alt="Contact us"
-            fill
-            priority
-            className="object-cover opacity-10"
-          />
-        </div>
-        <MaxWidthWrapper classname="relative flex flex-col items-center gap-8 text-center">
-          <h1 className="max-w-4xl text-5xl font-bold leading-tight tracking-tight md:text-7xl">
-            Book a <span className="bg-gradient-to-r from-primary via-sky-400 to-primary bg-clip-text text-transparent">Repair</span>
-          </h1>
-          <p className="max-w-2xl text-lg text-slate-600">
-            Tell us about your device and we&apos;ll get you a quote in minutes.
-          </p>
-          <p className="mt-1 text-sm text-slate-500">Or reach us: 0763690548 · Izzymbookings@gmail.com</p>
-          <p className="mt-1 text-sm text-slate-500">
-            Shop 14, Katlehong Mall, Katlehong, 1431, Gauteng
-          </p>
-        </MaxWidthWrapper>
-      </section>
+    <main className="flex w-full flex-1 flex-col bg-background text-foreground">
+      <section className="relative isolate overflow-hidden py-16 lg:py-24">
+        <Image
+          src="/hero-2.png"
+          alt=""
+          fill
+          priority
+          className="-z-10 object-cover opacity-10"
+        />
 
-      <section className="relative py-24">
-        <MaxWidthWrapper classname="flex flex-col gap-12">
-          <div className="flex flex-col items-center gap-3 text-center">
-            <h2 className="text-4xl font-bold tracking-tight md:text-5xl">Step {step + 1} of {steps.length}: {steps[step]}</h2>
+        <MaxWidthWrapper classname="grid items-start gap-12 lg:grid-cols-[2fr_3fr]">
+          <div>
+            <h1 className="text-5xl font-bold tracking-tight md:text-6xl">
+              Book a repair
+            </h1>
+            <p className="mt-4 max-w-md text-lg text-muted-foreground">
+              Tell us about your device and we&apos;ll get you a quote in
+              minutes.
+            </p>
+            <ul className="mt-8 space-y-2">
+              {CONTACTS.map(({ icon: Icon, label, href }) => (
+                <li key={href}>
+                  <a
+                    href={href}
+                    className={cn(
+                      "flex min-h-11 items-center gap-3 rounded-xl text-sm hover:text-primary",
+                      FOCUS,
+                    )}
+                  >
+                    <Icon className="h-5 w-5 shrink-0 text-primary" />
+                    <span className="min-w-0 break-words">{label}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
 
-          <form onSubmit={submit} className="rounded-2xl border border-slate-200 bg-slate-50 p-6 backdrop-blur">
-            <div className="mt-8 flex items-center gap-2">
-              {steps.map((s, i) => (
-                <div key={s} className="flex flex-1 items-center gap-2">
-                  <div
-                    className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold transition ${
-                      i <= step                     ? "bg-primary text-primary-foreground" : "bg-white/10 text-slate-600"
-                    }`}
-                  >
-                    {i + 1}
-                  </div>
-                  <span className={`hidden text-xs sm:inline ${i <= step ? "text-slate-900" : "text-slate-500"}`}>{s}</span>
-                  {i < steps.length - 1 && <div className={`h-px flex-1 ${i < step ? "bg-primary" : "bg-white/10"}`} />}
-                </div>
-              ))}
-            </div>
-
-            {step === 0 && (
-              <div className="space-y-4 animate-in fade-in slide-in-from-right-4 mt-8">
-                <Field label="Full name" value={form.name} onChange={(v) => update("name", v)} placeholder="Jane Doe" />
-                <Field label="Email" type="email" value={form.email} onChange={(v) => update("email", v)} placeholder="jane@example.com" />
-                <Field label="Phone" type="tel" value={form.phone} onChange={(v) => update("phone", v)} placeholder="+27 00 000 0000" />
-              </div>
-            )}
-            {step === 1 && (
-              <div className="space-y-4 animate-in fade-in slide-in-from-right-4 mt-8">
-                <label className="block text-sm font-medium text-slate-700">Device type</label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {devices.map((d) => (
-                    <button
-                      type="button"
-                      key={d.label}
-                      onClick={() => update("device", d.label)}
-                      className={`flex flex-col items-center gap-2 rounded-xl border p-4 transition ${
-                        form.device === d.label ? "border-primary bg-primary/10 text-primary" : "border-slate-200 bg-slate-50 text-slate-700"
-                      }`}
-                    >
-                      <d.icon className="h-8 w-8" />
-                      <span className="text-sm">{d.label}</span>
-                    </button>
-                  ))}
-                </div>
-                <Field label="Model" value={form.model} onChange={(v) => update("model", v)} placeholder="e.g. iPhone 15 Pro" />
-              </div>
-            )}
-            {step === 2 && (
-              <div className="space-y-4 animate-in fade-in slide-in-from-right-4 mt-8">
-                <label className="block text-sm font-medium text-slate-700">Describe the issue</label>
-                <textarea
-                  value={form.issue}
-                  onChange={(e) => update("issue", e.target.value)}
-                  rows={4}
-                  placeholder="Cracked screen, won&apos;t charge, water damage..."
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 placeholder-slate-500 outline-none focus:border-primary"
-                />
-                <label className="block text-sm font-medium text-slate-700">Urgency</label>
-                <div className="flex flex-wrap gap-3">
-                  {["Standard", "Express", "Emergency"].map((u) => (
-                    <button
-                      type="button"
-                      key={u}
-                      onClick={() => update("urgency", u)}
-                      className={`min-w-[88px] flex-1 rounded-xl border px-3 py-2 text-sm transition ${
-                        form.urgency === u ? "border-primary bg-primary/10 text-primary" : "border-slate-200 bg-slate-50 text-slate-700"
-                      }`}
-                    >
-                      {u}
-                    </button>
-                  ))}
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-700">Preferred appointment time</label>
-                  <input
-                    type="datetime-local"
-                    value={form.time}
-                    onChange={(e) => update("time", e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 outline-none focus:border-primary"
-                  />
-                </div>
-              </div>
-            )}
-            {step === 3 && (
-              <div className="space-y-3 animate-in fade-in slide-in-from-right-4 mt-8 text-sm">
-                <ReviewRow label="Name" value={form.name} />
-                <ReviewRow label="Email" value={form.email} />
-                <ReviewRow label="Phone" value={form.phone} />
-                <ReviewRow label="Device" value={`${form.device} ${form.model}`} />
-                <ReviewRow label="Issue" value={form.issue} />
-                <ReviewRow label="Urgency" value={form.urgency} />
-                <ReviewRow label="Time" value={form.time} />
-              </div>
-            )}
-
-            <div className="mt-8 flex items-center justify-between">
-              <button
-                type="button"
-                onClick={prev}
-                disabled={step === 0}
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-medium text-slate-700 disabled:opacity-40"
-              >
-                <ArrowLeft className="h-4 w-4" /> Back
-              </button>
-              {step < steps.length - 1 ? (
+          <div className="rounded-3xl border border-border bg-card p-5 text-card-foreground shadow-xl sm:p-8">
+            {status === "sent" ? (
+              <div className="flex flex-col items-center gap-4 py-12 text-center">
+                <CheckCircle2 className="h-14 w-14 text-primary" />
+                <h2
+                  ref={headingRef}
+                  tabIndex={-1}
+                  className="text-3xl font-bold outline-none"
+                >
+                  Request received
+                </h2>
+                <p className="text-muted-foreground">
+                  Thanks! We&apos;ll contact you within 15 minutes with a quote.
+                </p>
                 <button
                   type="button"
-                  onClick={next}
-                  disabled={!canNext()}
-                  className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-[0_0_20px_rgba(34,211,238,0.35)] transition-all hover:bg-primary/90 hover:shadow-[0_0_30px_rgba(34,211,238,0.5)] hover:-translate-y-0.5 disabled:opacity-40"
+                  onClick={() => goTo(0)}
+                  className={PRIMARY}
                 >
-                  Next <ArrowRight className="h-4 w-4" />
+                  New request
                 </button>
-              ) : (
-                <StatefulButton
-                  type="submit"
-                  className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-[0_0_20px_rgba(34,211,238,0.35)] hover:bg-primary/90 hover:shadow-[0_0_30px_rgba(34,211,238,0.5)] min-w-[140px]"
-                  onClick={submit}
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit}>
+                <ol className="grid grid-cols-4 gap-2">
+                  {STEPS.map((label, i) => (
+                    <li
+                      key={label}
+                      aria-current={i === step ? "step" : undefined}
+                    >
+                      <div
+                        className={cn(
+                          "h-1.5 rounded-full transition-colors",
+                          i <= step ? "bg-primary" : "bg-muted",
+                        )}
+                      />
+                      <span
+                        className={cn(
+                          "mt-2 block text-xs",
+                          i === step
+                            ? "font-semibold"
+                            : "text-muted-foreground",
+                        )}
+                      >
+                        {label}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+
+                <h2
+                  ref={headingRef}
+                  tabIndex={-1}
+                  className="mt-8 text-2xl font-bold outline-none"
                 >
-                  Submit
-                </StatefulButton>
-              )}
-            </div>
-          </form>
+                  {
+                    [
+                      "How can we reach you?",
+                      "Which device?",
+                      "What's wrong?",
+                      "Check your details",
+                    ][step]
+                  }
+                </h2>
+
+                <div
+                  key={step}
+                  className="mt-5 space-y-4 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-4"
+                >
+                  {step === 0 && (
+                    <>
+                      <Field
+                        label="Full name"
+                        autoComplete="name"
+                        value={form.name}
+                        onChange={(v) => update("name", v)}
+                      />
+                      <Field
+                        label="Email"
+                        type="email"
+                        autoComplete="email"
+                        value={form.email}
+                        onChange={(v) => update("email", v)}
+                      />
+                      <Field
+                        label="Phone"
+                        type="tel"
+                        autoComplete="tel"
+                        value={form.phone}
+                        onChange={(v) => update("phone", v)}
+                      />
+                    </>
+                  )}
+
+                  {step === 1 && (
+                    <>
+                      <fieldset>
+                        <legend className="mb-1.5 text-sm font-medium">
+                          Device type
+                        </legend>
+                        <div className="grid grid-cols-3 gap-3">
+                          {DEVICES.map(({ icon: Icon, label }) => (
+                            <label
+                              key={label}
+                              className={cn(CHOICE, "flex-col py-4")}
+                            >
+                              <input
+                                type="radio"
+                                name="device"
+                                className="sr-only"
+                                checked={form.device === label}
+                                onChange={() => update("device", label)}
+                              />
+                              <Icon className="h-7 w-7" />
+                              {label}
+                            </label>
+                          ))}
+                        </div>
+                      </fieldset>
+                      <Field
+                        label="Model"
+                        placeholder="e.g. iPhone 15 Pro"
+                        value={form.model}
+                        onChange={(v) => update("model", v)}
+                      />
+                    </>
+                  )}
+
+                  {step === 2 && (
+                    <>
+                      <label className="block text-sm font-medium">
+                        Describe the issue
+                        <textarea
+                          required
+                          rows={4}
+                          value={form.issue}
+                          onChange={(e) => update("issue", e.target.value)}
+                          placeholder="Cracked screen, won't charge, water damage..."
+                          className={INPUT}
+                        />
+                      </label>
+                      <fieldset>
+                        <legend className="mb-1.5 text-sm font-medium">
+                          Urgency
+                        </legend>
+                        <div className="grid gap-3 sm:grid-cols-3">
+                          {URGENCIES.map((u) => (
+                            <label key={u} className={CHOICE}>
+                              <input
+                                type="radio"
+                                name="urgency"
+                                className="sr-only"
+                                checked={form.urgency === u}
+                                onChange={() => update("urgency", u)}
+                              />
+                              {u}
+                            </label>
+                          ))}
+                        </div>
+                      </fieldset>
+                      <Field
+                        label="Preferred appointment time (optional)"
+                        type="datetime-local"
+                        required={false}
+                        value={form.time}
+                        onChange={(v) => update("time", v)}
+                      />
+                    </>
+                  )}
+
+                  {step === 3 && (
+                    <dl className="divide-y divide-border text-sm">
+                      {review.map((row) => (
+                        <div
+                          key={row.label}
+                          className="flex items-start gap-4 py-3"
+                        >
+                          <dt className="w-28 shrink-0 text-muted-foreground">
+                            {row.label}
+                          </dt>
+                          <dd className="min-w-0 flex-1 break-words">
+                            {row.value || "Not given"}
+                          </dd>
+                          <button
+                            type="button"
+                            onClick={() => goTo(row.step)}
+                            aria-label={`Edit ${row.label}`}
+                            className={cn(
+                              "rounded text-primary hover:underline",
+                              FOCUS,
+                            )}
+                          >
+                            Edit
+                          </button>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                </div>
+
+                {status === "error" && (
+                  <p role="alert" className="mt-4 text-sm text-destructive">
+                    Your request didn&apos;t send. Try again, or call 076 369
+                    0548.
+                  </p>
+                )}
+
+                <div className="mt-8 flex items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => goTo(step - 1)}
+                    className={cn(
+                      "inline-flex h-11 items-center gap-2 rounded-full border border-border px-5 text-sm font-medium hover:bg-accent",
+                      step === 0 && "invisible",
+                      FOCUS,
+                    )}
+                  >
+                    <ArrowLeft className="h-4 w-4" /> Back
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={status === "sending"}
+                    // Stops a double-click on "Next" from also sending the request.
+                    onClick={(e) => e.detail > 1 && e.preventDefault()}
+                    className={PRIMARY}
+                  >
+                    {status === "sending" && (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    )}
+                    {step < STEPS.length - 1
+                      ? "Next"
+                      : status === "sending"
+                        ? "Sending"
+                        : "Send request"}
+                    {step < STEPS.length - 1 && (
+                      <ArrowRight className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
         </MaxWidthWrapper>
       </section>
 
-        <footer className="border-t border-slate-200 py-10">
-          <MaxWidthWrapper classname="flex flex-col items-center justify-between gap-4 text-sm text-slate-500 md:flex-row">
-            <span>© 2026 Izzy IFix Tech. All rights reserved.</span>
-            <div className="flex gap-6">
-              <Link href="/repair" className="hover:text-slate-700">Repair</Link>
-              <Link href="/projects" className="hover:text-slate-700">Projects</Link>
-              <Link href="/" className="hover:text-slate-700">Home</Link>
-            </div>
-          </MaxWidthWrapper>
+      <footer className="border-t border-border py-10">
+        <MaxWidthWrapper classname="flex flex-col items-center justify-between gap-4 text-sm text-muted-foreground md:flex-row">
+          <span>© 2026 Izzy IFix Tech. All rights reserved.</span>
+          <div className="flex gap-6">
+            <Link href="/repair" className="hover:text-foreground">
+              Repair
+            </Link>
+            <Link href="/projects" className="hover:text-foreground">
+              Projects
+            </Link>
+            <Link href="/" className="hover:text-foreground">
+              Home
+            </Link>
+          </div>
+        </MaxWidthWrapper>
       </footer>
     </main>
   );
 }
 
-function Field({ label, value, onChange, placeholder, type = "text" }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; type?: string }) {
+function Field({
+  label,
+  value,
+  onChange,
+  type = "text",
+  required = true,
+  placeholder,
+  autoComplete,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  type?: string;
+  required?: boolean;
+  placeholder?: string;
+  autoComplete?: string;
+}) {
   return (
-    <div>
-      <label className="block text-sm font-medium text-slate-700">{label}</label>
+    <label className="block text-sm font-medium">
+      {label}
       <input
         type={type}
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        required={required}
+        // Rejects entries that are only spaces.
+        pattern={type === "text" || type === "tel" ? ".*\\S.*" : undefined}
         placeholder={placeholder}
-        className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 placeholder-slate-500 outline-none focus:border-primary"
+        autoComplete={autoComplete}
+        onChange={(e) => onChange(e.target.value)}
+        className={INPUT}
       />
-    </div>
-  );
-}
-
-function ReviewRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex justify-between gap-4 border-b border-slate-200 pb-2">
-      <span className="text-slate-600">{label}</span>
-      <span className="text-right text-slate-900">{value || "—"}</span>
-    </div>
+    </label>
   );
 }
