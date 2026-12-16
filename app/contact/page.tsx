@@ -337,9 +337,9 @@ export default function ContactPage() {
                       {review.map((row) => (
                         <div
                           key={row.label}
-                          className="flex items-start gap-4 py-3"
+                          className="flex flex-wrap items-start gap-3 py-3"
                         >
-                          <dt className="w-28 shrink-0 text-muted-foreground">
+                          <dt className="max-w-[35%] shrink-0 text-muted-foreground">
                             {row.label}
                           </dt>
                           <dd className="min-w-0 flex-1 break-words">
@@ -350,7 +350,7 @@ export default function ContactPage() {
                             onClick={() => goTo(row.step)}
                             aria-label={`Edit ${row.label}`}
                             className={cn(
-                              "rounded text-primary hover:underline",
+                              "shrink-0 rounded text-primary hover:underline",
                               FOCUS,
                             )}
                           >
