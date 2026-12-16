@@ -179,6 +179,7 @@ export default function Home() {
               autoPlay
               loop
               playsInline
+              controls
               poster="/hero-2.png"
             />
           </div>

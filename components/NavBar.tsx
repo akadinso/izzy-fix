@@ -1,11 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
 import Image from "next/image";
-import { Menu, X, Phone, Mail, MapPin, ArrowUpRight } from "lucide-react";
+import { usePathname } from "next/navigation";
+import {
+  AnimatePresence,
+  MotionConfig,
+  motion,
+  useMotionValueEvent,
+  useScroll,
+} from "framer-motion";
+import { ArrowUpRight, Mail, MapPin, Menu, Phone, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
@@ -16,243 +22,257 @@ const NAV_LINKS = [
 ];
 
 const PHONE = "0763690548";
+const PHONE_DISPLAY = "076 369 0548";
 const EMAIL = "Izzymbookings@gmail.com";
 const ADDRESS = "Shop 14, Katlehong Mall, Katlehong, 1431, Gauteng";
+const MAP_URL = `https://maps.google.com/?q=${encodeURIComponent(ADDRESS)}`;
 
-function Brand() {
+const FOCUS =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+
+const CONTACTS = [
+  { icon: Phone, label: PHONE_DISPLAY, href: `tel:${PHONE}` },
+  { icon: Mail, label: EMAIL, href: `mailto:${EMAIL}` },
+  { icon: MapPin, label: ADDRESS, href: MAP_URL },
+];
+
+function Brand({ onClick }: { onClick: () => void }) {
   return (
-    <Link href="/" className="flex items-center gap-2.5">
+    <Link
+      href="/"
+      onClick={onClick}
+      className={cn("flex min-w-0 items-center gap-2.5 rounded-full", FOCUS)}
+    >
       <Image
         src="/logo.png"
-        alt="Izzy IFix Tech"
+        alt=""
         width={40}
         height={40}
-        className="h-10 w-10 rounded-xl drop-shadow-[0_0_10px_rgba(34,211,238,0.2)]"
+        className="h-10 w-10 shrink-0 rounded-full"
         priority
       />
-      <span className="font-heading text-xl font-bold tracking-tight hidden sm:inline">
+      <span className="truncate font-heading text-lg font-bold tracking-tight">
         Izzy IFix Tech
       </span>
     </Link>
   );
 }
 
-function NavLink({
-  href,
-  label,
-  isActive,
-  onClick,
-  className,
-}: {
-  href: string;
-  label: string;
-  isActive: boolean;
-  onClick?: () => void;
-  className?: string;
-}) {
-  return (
-    <Link
-      href={href}
-      onClick={onClick}
-      className={cn(
-        "relative text-sm font-medium transition-colors group",
-        isActive ? "text-primary" : "text-foreground hover:text-primary",
-        className,
-      )}
-      aria-current={isActive ? "page" : undefined}
-    >
-      {label}
-      {isActive && (
-        <span className="absolute -bottom-[3px] left-1/2 -translate-x-1/2 h-[2px] w-4 rounded-full bg-primary" />
-      )}
-    </Link>
-  );
-}
-
-function QuoteButton({ mobile, className }: { mobile?: boolean; className?: string }) {
-  return (
-    <Link
-      href="/contact"
-      className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground",
-        "shadow-[0_0_20px_rgba(34,211,238,0.35)] transition-all",
-        "hover:bg-primary/90 hover:shadow-[0_0_30px_rgba(34,211,238,0.5)] hover:-translate-y-0.5",
-        mobile && "w-full px-5 py-3",
-      )}
-    >
-      Get a Quote{mobile ? null : <ArrowUpRight className="h-3.5 w-3.5" />}
-    </Link>
-  );
-}
-
-function ContactItem({
-  icon: Icon,
-  label,
-  href,
-}: {
-  icon: React.ElementType;
-  label: string;
-  href: string;
-}) {
-  return (
-    <a
-      href={href}
-      className="flex items-center gap-2.5 px-3 py-2 rounded-xl border border-border/50 bg-background/40 text-sm text-muted-foreground hover:bg-accent/50 hover:text-foreground transition-colors"
-    >
-      <Icon className="h-4 w-4" />
-      <span>{label}</span>
-    </a>
-  );
-}
-
 export function NavBar() {
   const pathname = usePathname();
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [isHeaderHidden, setIsHeaderHidden] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [hidden, setHidden] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const lastScrollY = useRef(0);
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [lastPath, setLastPath] = useState(pathname);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const { scrollY } = useScroll();
 
-  const handleScroll = useCallback(() => {
-    const y = window.scrollY;
+  // Close the menu on any route change, including the browser's back button.
+  if (pathname !== lastPath) {
+    setLastPath(pathname);
+    setOpen(false);
+  }
+
+  useMotionValueEvent(scrollY, "change", (y) => {
+    const previous = scrollY.getPrevious() ?? 0;
     setScrolled(y > 10);
-    if (y > lastScrollY.current && y > 60) {
-      setIsHeaderHidden(true);
-    } else {
-      setIsHeaderHidden(false);
-    }
-    lastScrollY.current = y;
-  }, []);
+    setHidden(y > previous && y > 100);
+  });
 
   useEffect(() => {
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, [handleScroll]);
+    if (!open) return;
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const onResize = () => desktop.matches && setOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      toggleRef.current?.focus();
+    };
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    desktop.addEventListener("change", onResize);
+    return () => {
+      document.body.style.overflow = overflow;
+      window.removeEventListener("keydown", onKey);
+      desktop.removeEventListener("change", onResize);
+    };
+  }, [open]);
 
   const isActive = (href: string) =>
-    pathname === href || (href !== "/" && pathname.startsWith(href));
-
-  const toggleMobile = () => setMobileOpen((p) => !p);
-  const closeMobile = () => setMobileOpen(false);
+    pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
+  const close = () => setOpen(false);
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
+      {/* Outside the header: a transformed parent would trap a fixed element. */}
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={close}
+            aria-hidden="true"
+            className="fixed inset-0 z-40 bg-background/70 backdrop-blur-sm lg:hidden"
+          />
+        )}
+      </AnimatePresence>
+
       <motion.header
         initial={false}
-        animate={{ y: isHeaderHidden ? -100 : 0 }}
-        transition={{ type: "spring", damping: 22, stiffness: 300 }}
-        className={cn(
-          "sticky top-0 z-50 w-full transition-all duration-300",
-          scrolled
-            ? "bg-background/90 backdrop-blur-md border-b border-border shadow-sm"
-            : "bg-background/70 backdrop-blur border-b border-border/50",
-        )}
+        animate={{ y: hidden && !open ? "-100%" : "0%" }}
+        transition={{ type: "spring", damping: 28, stiffness: 300 }}
+        onFocusCapture={() => setHidden(false)}
+        className="sticky top-0 z-50 w-full px-3 pt-3 sm:px-6"
       >
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <Brand />
+        <div
+          className={cn(
+            "relative mx-auto flex h-16 items-center justify-between gap-3 rounded-full border pl-3 pr-2 backdrop-blur-xl transition-all duration-300",
+            scrolled || open
+              ? "max-w-5xl border-border bg-background/90 shadow-[0_12px_40px_-12px_rgba(34,211,238,0.3)]"
+              : "max-w-7xl border-border/50 bg-background/60",
+          )}
+        >
+          <Brand onClick={close} />
 
-          <nav className="hidden lg:flex items-center gap-7">
-            {NAV_LINKS.map((link) => (
-              <NavLink
-                key={link.label}
-                href={link.href}
-                label={link.label}
-                isActive={isActive(link.href)}
-              />
+          <nav
+            aria-label="Main"
+            onMouseLeave={() => setHovered(null)}
+            className="hidden items-center lg:flex"
+          >
+            {NAV_LINKS.map(({ label, href }) => (
+              <Link
+                key={href}
+                href={href}
+                onMouseEnter={() => setHovered(href)}
+                aria-current={isActive(href) ? "page" : undefined}
+                className={cn(
+                  "relative rounded-full px-4 py-2 text-sm font-medium transition-colors",
+                  isActive(href)
+                    ? "text-primary"
+                    : "text-muted-foreground hover:text-foreground",
+                  FOCUS,
+                )}
+              >
+                {hovered === href && (
+                  <motion.span
+                    layoutId="nav-hover"
+                    className="absolute inset-0 rounded-full bg-accent/60"
+                  />
+                )}
+                <span className="relative">{label}</span>
+                {isActive(href) && (
+                  <motion.span
+                    layoutId="nav-active"
+                    className="absolute inset-x-4 bottom-0.5 h-0.5 rounded-full bg-primary shadow-[0_0_10px_rgba(34,211,238,0.9)]"
+                  />
+                )}
+              </Link>
             ))}
           </nav>
 
-          <div className="hidden lg:flex items-center gap-3">
-            <QuoteButton mobile={false} />
-          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <a
+              href={`tel:${PHONE}`}
+              aria-label={`Call ${PHONE_DISPLAY}`}
+              className={cn(
+                "flex h-11 min-w-11 items-center justify-center gap-2 rounded-full border border-border text-sm font-medium transition-colors hover:border-primary/60 hover:text-primary xl:px-4",
+                FOCUS,
+              )}
+            >
+              <Phone className="h-4 w-4" />
+              <span className="hidden xl:inline">{PHONE_DISPLAY}</span>
+            </a>
 
-          <button
-            className="lg:hidden p-2 text-foreground hover:text-primary transition-colors"
-            onClick={toggleMobile}
-            aria-label="Toggle menu"
-            aria-expanded={mobileOpen}
-          >
-            {mobileOpen ? (
-              <X className="h-6 w-6" />
-            ) : (
-              <Menu className="h-6 w-6" />
-            )}
-          </button>
+            <Link
+              href="/contact"
+              className={cn(
+                "group hidden h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground transition-shadow hover:shadow-[0_0_28px_rgba(34,211,238,0.55)] sm:inline-flex",
+                FOCUS,
+              )}
+            >
+              Get a quote
+              <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+            </Link>
+
+            <button
+              ref={toggleRef}
+              type="button"
+              onClick={() => setOpen((v) => !v)}
+              aria-label={open ? "Close menu" : "Open menu"}
+              aria-expanded={open}
+              aria-controls="mobile-menu"
+              className={cn(
+                "flex h-11 w-11 items-center justify-center rounded-full hover:bg-accent/60 lg:hidden",
+                FOCUS,
+              )}
+            >
+              {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
         </div>
 
         <AnimatePresence>
-          {mobileOpen && (
+          {open && (
             <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 z-[60] bg-background/98 backdrop-blur-xl"
-              onClick={closeMobile}
+              id="mobile-menu"
+              initial={{ opacity: 0, y: -12, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -12, scale: 0.98 }}
+              transition={{ duration: 0.18 }}
+              className="absolute inset-x-3 top-full mt-2 max-h-[calc(100dvh-6rem)] origin-top overflow-y-auto rounded-3xl border border-border bg-background p-3 shadow-2xl sm:inset-x-6 lg:hidden"
             >
-              <motion.div
-                initial={{ x: "100%" }}
-                animate={{ x: 0 }}
-                exit={{ x: "100%" }}
-                transition={{ type: "spring", damping: 25, stiffness: 300 }}
-                className="fixed inset-y-0 right-0 z-[60] w-full max-w-md bg-background border-l border-border/60 shadow-2xl flex flex-col"
-              >
-                <div className="flex items-center justify-between px-6 py-5 border-b border-border/60">
-                  <Brand />
-                  <button
-                    className="p-2 text-foreground hover:text-primary transition-colors"
-                    onClick={closeMobile}
-                    aria-label="Close menu"
+              <nav aria-label="Mobile">
+                {NAV_LINKS.map(({ label, href }) => (
+                  <Link
+                    key={href}
+                    href={href}
+                    onClick={close}
+                    aria-current={isActive(href) ? "page" : undefined}
+                    className={cn(
+                      "block rounded-2xl px-4 py-3 font-heading text-2xl font-semibold transition-colors",
+                      isActive(href)
+                        ? "bg-primary/10 text-primary"
+                        : "hover:bg-accent/60",
+                      FOCUS,
+                    )}
                   >
-                    <X className="h-5 w-5" />
-                  </button>
-                </div>
+                    {label}
+                  </Link>
+                ))}
+              </nav>
 
-                <div className="flex-1 overflow-y-auto px-6 py-6">
-                  <nav className="space-y-1">
-                    {NAV_LINKS.map((link) => (
-                      <NavLink
-                        key={link.label}
-                        href={link.href}
-                        label={link.label}
-                        isActive={isActive(link.href)}
-                        onClick={closeMobile}
-                        className={cn(
-                          "block w-full px-4 py-3 rounded-xl text-base",
-                          isActive(link.href)
-                            ? "bg-primary/10 text-primary border border-primary/20"
-                            : "text-foreground hover:bg-accent/50 hover:text-primary",
-                        )}
-                      />
-                    ))}
-                  </nav>
-
-                  <div className="my-6 pt-4 space-y-3">
-                    <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                      Contact
-                    </h2>
-                    <ContactItem
-                      icon={Phone}
-                      label={PHONE}
-                      href={`tel:${PHONE}`}
-                    />
-                    <ContactItem
-                      icon={Mail}
-                      label={EMAIL}
-                      href={`mailto:${EMAIL}`}
-                    />
-                    <ContactItem
-                      icon={MapPin}
-                      label={ADDRESS}
-                      href="https://maps.google.com/?q=Shop%2014,%20Katlehong%20Mall,%20Katlehong,%201431,%20Gauteng"
-                    />
-                  </div>
-
-                  <QuoteButton mobile className="mt-6" />
-                </div>
-              </motion.div>
+              <div className="mt-3 border-t border-border pt-3">
+                {CONTACTS.map(({ icon: Icon, label, href }) => (
+                  <a
+                    key={href}
+                    href={href}
+                    className={cn(
+                      "flex items-start gap-3 rounded-2xl px-4 py-2.5 text-sm text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+                      FOCUS,
+                    )}
+                  >
+                    <Icon className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                    <span className="min-w-0 break-words">{label}</span>
+                  </a>
+                ))}
+                <Link
+                  href="/contact"
+                  onClick={close}
+                  className={cn(
+                    "mt-3 flex h-12 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground",
+                    FOCUS,
+                  )}
+                >
+                  Get a quote
+                </Link>
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
       </motion.header>
-    </>
+    </MotionConfig>
   );
 }

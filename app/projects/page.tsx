@@ -51,8 +51,8 @@ export default function ProjectsPage() {
               className="w-full h-auto"
               autoPlay
               loop
-              muted
               playsInline
+              controls
               poster="/hero-2.png"
             />
           </div>
