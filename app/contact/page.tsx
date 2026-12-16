@@ -152,7 +152,7 @@ export default function ContactPage() {
             {step === 1 && (
               <div className="space-y-4 animate-in fade-in slide-in-from-right-4 mt-8">
                 <label className="block text-sm font-medium text-slate-700">Device type</label>
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   {devices.map((d) => (
                     <button
                       type="button"
@@ -181,13 +181,13 @@ export default function ContactPage() {
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 placeholder-slate-500 outline-none focus:border-primary"
                 />
                 <label className="block text-sm font-medium text-slate-700">Urgency</label>
-                <div className="flex gap-3">
+                <div className="flex flex-wrap gap-3">
                   {["Standard", "Express", "Emergency"].map((u) => (
                     <button
                       type="button"
                       key={u}
                       onClick={() => update("urgency", u)}
-                      className={`flex-1 rounded-xl border px-3 py-2 text-sm transition ${
+                      className={`min-w-[88px] flex-1 rounded-xl border px-3 py-2 text-sm transition ${
                         form.urgency === u ? "border-primary bg-primary/10 text-primary" : "border-slate-200 bg-slate-50 text-slate-700"
                       }`}
                     >

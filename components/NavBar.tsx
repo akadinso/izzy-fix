@@ -143,19 +143,19 @@ export function NavBar() {
           "transition-opacity duration-300",
         )}
       >
-        <div className="flex items-center gap-3 text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-3 text-muted-foreground">
           <Phone className="h-3.5 w-3.5" />
-          <a href={`tel:${PHONE}`} className="hover:text-primary transition-colors">
+          <a href={`tel:${PHONE}`} className="hover:text-primary transition-colors whitespace-nowrap">
             {PHONE}
           </a>
           <span className="h-3 w-px bg-border/50 mx-1" />
-          <a href={`mailto:${EMAIL}`} className="hover:text-primary transition-colors">
+          <a href={`mailto:${EMAIL}`} className="hover:text-primary transition-colors whitespace-nowrap">
             {EMAIL}
           </a>
         </div>
-        <div className="flex items-center gap-3 text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-3 text-muted-foreground">
           <MapPin className="h-3.5 w-3.5" />
-          <span>{ADDRESS}</span>
+          <span className="whitespace-normal max-w-xs">{ADDRESS}</span>
         </div>
       </div>
 
